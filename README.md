@@ -37,37 +37,66 @@ docker-compose.yml  Optional: a local MySQL for development
 
 Requirements: Python 3.10 or newer, and MySQL 8 (or Docker to run one).
 
-1. Start a database with the store data loaded. With Docker:
+1. Create your settings file. Copy `.env.example` to `.env` and edit it if needed. The defaults already match the Docker database below. The app and `load_data.py` read `.env` automatically.
+
+   ```bash
+   cp .env.example .env                 # Windows PowerShell: Copy-Item .env.example .env
+   ```
+
+2. Start a database with the store data loaded. With Docker:
 
    ```bash
    docker compose up -d
+   docker compose logs -f db            # wait for the second "ready for connections", then Ctrl+C
    ```
 
-   Without Docker, create an empty database and a user on your MySQL server, then load the data (see the next section).
+   The first start takes about 30 seconds while `store.sql` loads. Without Docker, create an empty database and a user on your MySQL server, then load the data (see the next section).
 
-2. Install the Python packages:
+3. Install the Python packages.
+
+   Linux and macOS:
 
    ```bash
    python3 -m venv .venv
-   source .venv/bin/activate        # Windows: .venv\Scripts\activate
+   source .venv/bin/activate
    pip install -r requirements.txt
    ```
 
-3. Set the settings. Copy `.env.example` to `.env`, edit it, then load it into your shell:
+   Windows PowerShell:
 
-   ```bash
-   cp .env.example .env
-   set -a; source .env; set +a
+   ```powershell
+   py -m venv .venv
+   .venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
    ```
 
 4. Start the store:
 
    ```bash
-   python app.py                                   # development server
-   gunicorn -w 2 -b 0.0.0.0:8000 app:app           # production server (Linux/macOS)
+   python app.py                                   # development server (any OS)
+   gunicorn -w 2 -b 0.0.0.0:8000 app:app           # production server (Linux/macOS only)
    ```
 
 5. Open http://localhost:8000
+
+## Troubleshooting
+
+**The store shows "We'll be right back".** The app is running but can't reach the database. The terminal shows the reason in a `Database unavailable:` line:
+
+| Error code | Usual cause | Fix |
+| --- | --- | --- |
+| `2003` Can't connect | The database isn't running yet, or Docker isn't running | Check `docker compose ps` and wait for the second "ready for connections" in `docker compose logs db` |
+| `1045` Access denied, or `1049` Unknown database | Another MySQL installed on your machine is using the same port, so the app reaches that one | Set `DB_PORT=3307` (or another free port) in `.env`, then `docker compose down -v` and `docker compose up -d` |
+
+**`docker compose up` fails with "Ports are not available" or "bind: An attempt was made to access a socket in a way forbidden by its access permissions".** On Windows, Hyper-V/WSL reserves some port ranges. List them with `netsh interface ipv4 show excludedportrange protocol=tcp`, set `DB_PORT` in `.env` to a port outside those ranges (for example `13306`), and run `docker compose up -d` again.
+
+**`docker compose` says "no configuration file provided".** Run it from the repo folder, where `docker-compose.yml` is.
+
+**Windows: `python3` opens the Microsoft Store or says "Python was not found".** Use `py` or `python` instead. If neither works, install Python 3.10 or newer (for example `winget install Python.Python.3.12`) and reopen the terminal.
+
+**Windows: "running scripts is disabled on this system" when activating `.venv`.** Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
+
+**Starting again with a fresh database.** `docker compose down -v` deletes the local database. The next `docker compose up -d` reloads `store.sql`.
 
 ## Loading the data into a new database
 
@@ -77,7 +106,13 @@ Requirements: Python 3.10 or newer, and MySQL 8 (or Docker to run one).
 mysql -u <user> -p store < store.sql
 ```
 
-or the included Python loader, which reads the same settings as the app. Use a database user that can create tables:
+Windows PowerShell doesn't support `<`, so use this instead (it also keeps the Arabic product names intact):
+
+```powershell
+mysql -u <user> -p --default-character-set=utf8mb4 store -e "source store.sql"
+```
+
+or the included Python loader, which reads the same settings as the app and works the same on every OS. Use a database user that can create tables:
 
 ```bash
 python load_data.py --yes
@@ -85,12 +120,12 @@ python load_data.py --yes
 
 ## Settings
 
-The app reads all settings from environment variables, so it can run anywhere without code changes.
+The app reads all settings from environment variables, so it can run anywhere without code changes. It also loads a `.env` file from the repo folder if there is one. Variables already set in the environment take priority over `.env`.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `DB_HOST` | `localhost` | MySQL server address |
-| `DB_PORT` | `3306` | MySQL port |
+| `DB_PORT` | `3306` | MySQL port. `docker compose` also publishes the local database on this port |
 | `DB_USER` | `store` | MySQL user |
 | `DB_PASSWORD` | (empty) | MySQL password |
 | `DB_NAME` | `store` | Database name |
@@ -124,7 +159,7 @@ The footer of every page shows which server answered the request.
 Four tables, all InnoDB with `utf8mb4`:
 
 - `products`: catalog, price in SAR and stock
-- `orders`: one row per order
+- `orders`: one row per order. `status` is `pending` for new orders (payment is collected on delivery), then `shipped` and `delivered`
 - `order_items`: the products in each order
 - `product_descriptions`: optional product descriptions in other languages (empty to start)
 

@@ -1,7 +1,8 @@
 """Dar Al-Oud online store.
 
 A small Flask shop: product catalog, cart, checkout and an orders page.
-All settings come from environment variables (see .env.example).
+All settings come from environment variables (see .env.example). A .env file
+next to this script is loaded too, without overriding variables already set.
 """
 import logging
 import os
@@ -12,6 +13,7 @@ from decimal import Decimal
 from functools import wraps
 
 import pymysql
+from dotenv import load_dotenv
 from flask import (Flask, Response, abort, flash, g, redirect, render_template,
                    request, send_from_directory, session, url_for)
 
@@ -19,6 +21,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("dar-al-oud")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 app = Flask(__name__)
 
@@ -202,7 +205,11 @@ def cart_add(product_id):
     p = query("SELECT id, name, stock FROM products WHERE id = %s", (product_id,), one=True)
     if not p:
         abort(404)
-    qty = max(1, min(int(request.form.get("qty", 1)), 10))
+    try:
+        qty = int(request.form.get("qty", 1))
+    except (TypeError, ValueError):
+        qty = 1
+    qty = max(1, min(qty, 10))
     cart = session.get("cart", {})
     key = str(product_id)
     cart[key] = min(cart.get(key, 0) + qty, p["stock"])
@@ -250,7 +257,7 @@ def checkout():
                 if not updated:
                     raise ValueError(f"Sorry, {line['product']['name']} is out of stock.")
             cur.execute("INSERT INTO orders (customer_name, email, country, total_sar, status) "
-                        "VALUES (%s, %s, %s, %s, 'paid')", (name, email, country, total))
+                        "VALUES (%s, %s, %s, %s, 'pending')", (name, email, country, total))
             order_id = cur.lastrowid
             cur.executemany(
                 "INSERT INTO order_items (order_id, product_id, quantity, unit_price_sar) VALUES (%s, %s, %s, %s)",

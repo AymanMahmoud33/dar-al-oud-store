@@ -34,7 +34,7 @@ CREATE TABLE orders (
   email VARCHAR(160) NOT NULL,
   country VARCHAR(60) NOT NULL,
   total_sar DECIMAL(10,2) NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'paid',
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -89,7 +89,7 @@ INSERT INTO orders (id, customer_name, email, country, total_sar, status, create
 (6, 'Abdullah Rashid', 'abdullah.rashid@example.com', 'Kuwait', 1770.00, 'delivered', '2026-04-01 23:59:00'),
 (7, 'Bilal Ahmed', 'bilal.ahmed@example.com', 'Pakistan', 420.00, 'delivered', '2026-03-14 02:02:00'),
 (8, 'Mohamed Hassan', 'mohamed.hassan@example.com', 'Egypt', 955.00, 'delivered', '2026-06-28 02:17:00'),
-(9, 'Rahim Uddin', 'rahim.uddin@example.com', 'Bangladesh', 255.00, 'paid', '2026-10-15 22:59:00'),
+(9, 'Rahim Uddin', 'rahim.uddin@example.com', 'Bangladesh', 255.00, 'pending', '2026-10-15 22:59:00'),
 (10, 'Abdullah Rashid', 'abdullah.rashid@example.com', 'Kuwait', 1510.00, 'delivered', '2026-05-12 22:10:00'),
 (11, 'Yusuf Patel', 'yusuf.patel@example.com', 'United Kingdom', 840.00, 'delivered', '2026-03-09 11:14:00'),
 (12, 'Khadija Benali', 'khadija.benali@example.com', 'Morocco', 520.00, 'delivered', '2026-05-20 18:04:00'),
@@ -98,7 +98,7 @@ INSERT INTO orders (id, customer_name, email, country, total_sar, status, create
 (15, 'Nur Aisyah', 'nur.aisyah@example.com', 'Malaysia', 630.00, 'delivered', '2026-03-06 10:55:00'),
 (16, 'Mehmet Kaya', 'mehmet.kaya@example.com', 'Turkey', 460.00, 'shipped', '2026-10-08 15:27:00'),
 (17, 'Layla Mansour', 'layla.mansour@example.com', 'Lebanon', 180.00, 'delivered', '2026-05-15 04:35:00'),
-(18, 'Mohamed Hassan', 'mohamed.hassan@example.com', 'Egypt', 550.00, 'paid', '2026-10-09 01:56:00'),
+(18, 'Mohamed Hassan', 'mohamed.hassan@example.com', 'Egypt', 550.00, 'pending', '2026-10-09 01:56:00'),
 (19, 'Sara Al-Qahtani', 'sara.alqahtani@example.com', 'Saudi Arabia', 735.00, 'delivered', '2026-02-19 11:46:00'),
 (20, 'Amina Diallo', 'amina.diallo@example.com', 'Senegal', 1230.00, 'delivered', '2026-09-24 11:32:00'),
 (21, 'Layla Mansour', 'layla.mansour@example.com', 'Lebanon', 1830.00, 'delivered', '2026-02-18 13:38:00'),

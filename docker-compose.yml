@@ -1,5 +1,6 @@
 # Local development only: runs MySQL 8 on your laptop with the store data loaded.
 # Start it with:  docker compose up -d
+# The port on your machine is DB_PORT from .env (default 3306).
 services:
   db:
     image: mysql:8.0
@@ -9,6 +10,6 @@ services:
       MYSQL_USER: store
       MYSQL_PASSWORD: change-me
     ports:
-      - "3306:3306"
+      - "${DB_PORT:-3306}:3306"
     volumes:
       - ./store.sql:/docker-entrypoint-initdb.d/store.sql:ro
